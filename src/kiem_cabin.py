@@ -183,6 +183,26 @@ def todo5_bai3_cau_truc(L):
     """
     pass
 
+def diem_trong_polygon(x, y, polygon):
+    """Kiểm điểm trong polygon COCO, tính cả đường biên."""
+    if len(polygon) < 6:
+        return False
+    vertices = list(zip(polygon[::2], polygon[1::2]))
+    inside = False
+    x1, y1 = vertices[-1]
+    for x2, y2 in vertices:
+        if min(x1, x2) <= x <= max(x1, x2) and min(y1, y2) <= y <= max(y1, y2):
+            cross = (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1)
+            if math.isclose(cross, 0, abs_tol=1e-9):
+                return True
+        if (y1 > y) != (y2 > y):
+            x_at_y = x1 + (x2 - x1) * (y - y1) / (y2 - y1)
+            if x < x_at_y:
+                inside = not inside
+        x1, y1 = x2, y2
+    return inside
+
+
 def todo6_bai2_mat_na(L):
     """TODO-6 (Bài 2, mặt nạ dây an toàn; category 'seatbelt', attributes part/seat).
     - person belt=fastened mà ghế đó không có mặt nạ part=diagonal;
@@ -193,18 +213,37 @@ def todo6_bai2_mat_na(L):
     ten_lop = L["ten_lop"]
     for image_id, annotations in L["anh"].items():
         seatbelts = [a for a in annotations if ten_lop[a["category_id"]] == "seatbelt"]
-        diagonal_seats = {
-            a.get("attributes", {}).get("seat") for a in seatbelts
-            if a.get("attributes", {}).get("part") == "diagonal"
-        }
+        diagonal_by_seat = defaultdict(list)
+        for seatbelt in seatbelts:
+            attributes = seatbelt.get("attributes", {})
+            if attributes.get("part") == "diagonal" and attributes.get("seat"):
+                diagonal_by_seat[attributes["seat"]].append(seatbelt)
         for ann in annotations:
             if ten_lop[ann["category_id"]] != "person":
                 continue
             attributes = ann.get("attributes", {})
             seat = attributes.get("seat")
-            if attributes.get("belt") == "fastened" and seat and seat not in diagonal_seats:
+            diagonals = diagonal_by_seat.get(seat, [])
+            if attributes.get("belt") == "fastened" and seat and not diagonals:
                 flag("oms", image_id, f"ann={ann['id']}", "thieu_mat_na",
                      "cao", "Bài 2", f"Ghế {seat}: belt=fastened nhưng thiếu mặt nạ diagonal")
+
+            pose = L["pose"].get(ann["id"], {})
+            wrists = {}
+            for point_id in (10, 11):
+                point = pose.get(point_id, {})
+                if (point.get("x") and point.get("y")
+                        and point["occluded"] == point["outside"] == "0"):
+                    wrists[point_id] = (float(point["x"]), float(point["y"]))
+
+            for mask in diagonals:
+                covered = [
+                    f"{point_id} ({x:g}, {y:g})" for point_id, (x, y) in wrists.items()
+                    if any(diem_trong_polygon(x, y, poly) for poly in mask["segmentation"])
+                ]
+                if covered:
+                    flag("oms", image_id, f"ann={mask['id']};{ann['id']}", "mat_na_phu_tay",
+                         "cao", "Bài 2", f"Ghế {seat}: polygon dây chéo phủ cổ tay " + ", ".join(covered))
 
 def todo7_bai4_pose(L):
     """TODO-7 (Bài 4, pose 17 điểm, L = trái ảnh = số lẻ).
