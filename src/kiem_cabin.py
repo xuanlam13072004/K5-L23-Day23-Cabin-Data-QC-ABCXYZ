@@ -190,7 +190,21 @@ def todo6_bai2_mat_na(L):
     - hai mặt nạ trùng nhau > 30% diện tích mặt nạ nhỏ hơn.
     Gợi ý: vẽ polygon ra ảnh nhị phân bằng PIL.ImageDraw.polygon rồi so pixel (numpy).
     """
-    pass
+    ten_lop = L["ten_lop"]
+    for image_id, annotations in L["anh"].items():
+        seatbelts = [a for a in annotations if ten_lop[a["category_id"]] == "seatbelt"]
+        diagonal_seats = {
+            a.get("attributes", {}).get("seat") for a in seatbelts
+            if a.get("attributes", {}).get("part") == "diagonal"
+        }
+        for ann in annotations:
+            if ten_lop[ann["category_id"]] != "person":
+                continue
+            attributes = ann.get("attributes", {})
+            seat = attributes.get("seat")
+            if attributes.get("belt") == "fastened" and seat and seat not in diagonal_seats:
+                flag("oms", image_id, f"ann={ann['id']}", "thieu_mat_na",
+                     "cao", "Bài 2", f"Ghế {seat}: belt=fastened nhưng thiếu mặt nạ diagonal")
 
 def todo7_bai4_pose(L):
     """TODO-7 (Bài 4, pose 17 điểm, L = trái ảnh = số lẻ).
