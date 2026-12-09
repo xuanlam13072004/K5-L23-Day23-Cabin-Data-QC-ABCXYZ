@@ -31,6 +31,13 @@ hoso,P002,split,ro_ri_nguoi,cao,Ô 1,"person_id xuất hiện ở cả train và
 hoso,ma_tran,khau_trang|dem_ir,o_thieu,cao,Ô 3,7 clip thật; mục tiêu tối thiểu 10
 hoso,ma_tran,khau_trang|nang_gat,o_thieu,cao,Ô 3,0 clip thật; mục tiêu tối thiểu 10
 hoso,ma_tran,khau_trang|ham,o_thieu,cao,Ô 3,8 clip thật; mục tiêu tối thiểu 10
+dms,cab_1001,286-348,su_kien_vs_frame,cao,DMS,sự kiện yawn (286-348) chỉ có 3/63 frame mouth=yawn
+dms,cab_1001,226-288,frame_thieu_su_kien,cao,DMS,đoạn mouth=yawn dài 63 frame thiếu sự kiện yawn
+dms,cab_1003,230-277,frame_thieu_su_kien,cao,DMS,đoạn eye=closed dài 48 frame thiếu sự kiện eyes_closed
+dms,cab_1004,300-304,gia_tri_khong_hop_le,tb,DMS,gaze ngoài GIA_TRI ở frame 300-304
+dms,cab_1004,92-109,su_kien_vs_frame,cao,DMS,sự kiện eyes_closed (70-109) có frame eye=open
+dms,cab_1007,189-194,su_kien_vs_frame,cao,DMS,sự kiện eyes_closed (156-194) có frame eye=open
+dms,cab_1007,156-185,chong_lan,tb,DMS,"sự kiện eyes_closed chồng lấn (dòng 9, 10)"
 dms,cab_1003,154-171,ear_vs_nhan,cao,Bài 3,EAR mattrai < 45% mức mở mà eye=open: nhãn sai hay điểm lóa kính?
 dms,cab_1004,92-109,ear_vs_nhan,cao,Bài 3,EAR matphai/mattrai < 45% mức mở mà eye=open: nhãn sai hay điểm lóa kính?
 dms,cab_1002,30-60,dao_trai_phai,cao,Bài 3,dao_trai_phai: 31 frame
