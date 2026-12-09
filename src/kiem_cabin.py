@@ -172,7 +172,23 @@ def todo4_dms_ear(L):
     Đừng dùng một ngưỡng chung 0,2 cho mọi người: thử rồi xem clip đeo kính trong lô luyện.
     Mỗi cờ là câu hỏi: nhãn sai (mắt nhắm thật) hay điểm Bài 3 sai (lóa kính)? -> mở video.
     """
-    pass
+    for clip, rows in L["frames"].items():
+        nhan = {int(r["frame"]): r["eye"] for r in rows}
+        thap = defaultdict(set)                      # frame -> các mắt có EAR quá thấp
+        for mat in ("mattrai", "matphai"):
+            ear = {f: ear_mat(diem_dung_duoc(L, clip, f), mat) for f in nhan}
+            mo = [e for f, e in ear.items() if nhan[f] == "open" and e is not None]
+            if not mo:
+                continue
+            nguong = statistics.median(mo) * 0.45     # ngưỡng theo từng clip, từng mắt
+            for f, e in ear.items():
+                if nhan[f] == "open" and e is not None and e < nguong:
+                    thap[f].add(mat)
+        for a, b in gop_frame(thap):
+            if b - a + 1 >= 5:
+                mat = "/".join(sorted({m for f in range(a, b + 1) for m in thap[f]}))
+                flag("dms", clip, f"{a}-{b}", "ear_vs_nhan", "cao", "Bài 3",
+                     f"EAR {mat} < 45% mức mở mà eye=open: nhãn sai hay điểm lóa kính?")
 
 def todo5_bai3_cau_truc(L):
     """TODO-5 (Bài 3, Facial Landmark 50). Với mỗi (clip, frame):
@@ -182,7 +198,34 @@ def todo5_bai3_cau_truc(L):
       longmaytrai (0–4) nhỏ hơn longmayphai (5–9).
     Gộp các frame liền nhau bằng gop_frame() để báo theo đoạn.
     """
-    pass
+    for clip, rows in L["frames"].items():
+        loi = defaultdict(list)                       # mã quy tắc -> frame
+        for r in rows:
+            f = int(r["frame"])
+            pts = L["diem"][(clip, f)]
+            dem = Counter(int(p["point_id"]) for p in pts)
+            if any(n > 1 for n in dem.values()):
+                loi["trung_point_id"].append(f)
+            co = {int(p["point_id"]) for p in pts}
+            for sk, ps in SKELETON.items():
+                if not co & set(ps):                  # không dòng nào của skeleton
+                    loi["thieu_skeleton"].append(f)
+                    break
+            if any(p["occluded"] == "1" and p["outside"] == "1" for p in pts):
+                loi["occ_va_out"].append(f)
+            d = diem_dung_duoc(L, clip, f)
+            def x_tb(ids):                           # trung bình x, None nếu thiếu hết
+                xs = [d[p][0] for p in ids if p in d]
+                return statistics.mean(xs) if xs else None
+            for trai, phai in ((range(14, 22), range(22, 30)),
+                               (range(0, 5), range(5, 10))):
+                xt, xp = x_tb(trai), x_tb(phai)
+                if xt is not None and xp is not None and xt >= xp:
+                    loi["dao_trai_phai"].append(f)   # trái/phải tính theo ảnh: x trái < x phải
+        for quy_tac, fr in loi.items():
+            for a, b in gop_frame(fr):
+                flag("dms", clip, f"{a}-{b}", quy_tac, "cao", "Bài 3",
+                     f"{quy_tac}: {b - a + 1} frame")
 
 def diem_trong_polygon(x, y, polygon):
     """Kiểm điểm trong polygon COCO, tính cả đường biên."""
