@@ -22,6 +22,7 @@ chạy thử trên dòng sai cố ý và dòng đúng trước khi tin; không d
 """
 import argparse, csv, json, math, os, re, statistics
 from collections import Counter, defaultdict
+from itertools import combinations
 
 from cabin_chuan import (GIA_TRI, SU_KIEN, SO_FRAME_TOI_THIEU, SKELETON, EAR_DIEM, GHE,
                          THUOC_TINH_PERSON, CAP_POSE, MOC_DAU, NGUONG_POSE_VISIBLE,
@@ -226,14 +227,102 @@ def todo5_bai3_cau_truc(L):
                 flag("dms", clip, f"{a}-{b}", quy_tac, "cao", "Bài 3",
                      f"{quy_tac}: {b - a + 1} frame")
 
+def diem_trong_polygon(x, y, polygon):
+    """Kiểm điểm trong polygon COCO, tính cả đường biên."""
+    if len(polygon) < 6:
+        return False
+    vertices = list(zip(polygon[::2], polygon[1::2]))
+    inside = False
+    x1, y1 = vertices[-1]
+    for x2, y2 in vertices:
+        if min(x1, x2) <= x <= max(x1, x2) and min(y1, y2) <= y <= max(y1, y2):
+            cross = (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1)
+            if math.isclose(cross, 0, abs_tol=1e-9):
+                return True
+        if (y1 > y) != (y2 > y):
+            x_at_y = x1 + (x2 - x1) * (y - y1) / (y2 - y1)
+            if x < x_at_y:
+                inside = not inside
+        x1, y1 = x2, y2
+    return inside
+
+
+def pixel_mat_na(polygons, width, height):
+    """Lấy tập pixel có tâm nằm trong ít nhất một polygon của mặt nạ."""
+    pixels = set()
+    for polygon in polygons:
+        if len(polygon) < 6:
+            continue
+        xs, ys = polygon[::2], polygon[1::2]
+        left = max(0, math.ceil(min(xs) - 0.5))
+        right = min(width - 1, math.floor(max(xs) - 0.5))
+        top = max(0, math.ceil(min(ys) - 0.5))
+        bottom = min(height - 1, math.floor(max(ys) - 0.5))
+        pixels.update(
+            y * width + x
+            for y in range(top, bottom + 1)
+            for x in range(left, right + 1)
+            if diem_trong_polygon(x + 0.5, y + 0.5, polygon)
+        )
+    return pixels
+
+
 def todo6_bai2_mat_na(L):
     """TODO-6 (Bài 2, mặt nạ dây an toàn; category 'seatbelt', attributes part/seat).
     - person belt=fastened mà ghế đó không có mặt nạ part=diagonal;
     - cổ tay (pose 10, 11) Visible nằm trong mặt nạ dây chéo -> mặt nạ phủ tay (chỉ tô pixel nhìn thấy);
     - hai mặt nạ trùng nhau > 30% diện tích mặt nạ nhỏ hơn.
-    Gợi ý: vẽ polygon ra ảnh nhị phân bằng PIL.ImageDraw.polygon rồi so pixel (numpy).
+    Diện tích được tính theo số tâm pixel nằm trong các polygon của mặt nạ.
     """
-    pass
+    ten_lop = L["ten_lop"]
+    images = {image["id"]: image for image in L["coco"]["images"]}
+    for image_id, annotations in L["anh"].items():
+        seatbelts = [a for a in annotations if ten_lop[a["category_id"]] == "seatbelt"]
+        diagonal_by_seat = defaultdict(list)
+        for seatbelt in seatbelts:
+            attributes = seatbelt.get("attributes", {})
+            if attributes.get("part") == "diagonal" and attributes.get("seat"):
+                diagonal_by_seat[attributes["seat"]].append(seatbelt)
+        for ann in annotations:
+            if ten_lop[ann["category_id"]] != "person":
+                continue
+            attributes = ann.get("attributes", {})
+            seat = attributes.get("seat")
+            diagonals = diagonal_by_seat.get(seat, [])
+            if attributes.get("belt") == "fastened" and seat and not diagonals:
+                flag("oms", image_id, f"ann={ann['id']}", "thieu_mat_na",
+                     "cao", "Bài 2", f"Ghế {seat}: belt=fastened nhưng thiếu mặt nạ diagonal")
+
+            pose = L["pose"].get(ann["id"], {})
+            wrists = {}
+            for point_id in (10, 11):
+                point = pose.get(point_id, {})
+                if (point.get("x") and point.get("y")
+                        and point["occluded"] == point["outside"] == "0"):
+                    wrists[point_id] = (float(point["x"]), float(point["y"]))
+
+            for mask in diagonals:
+                covered = [
+                    f"{point_id} ({x:g}, {y:g})" for point_id, (x, y) in wrists.items()
+                    if any(diem_trong_polygon(x, y, poly) for poly in mask["segmentation"])
+                ]
+                if covered:
+                    flag("oms", image_id, f"ann={mask['id']};{ann['id']}", "mat_na_phu_tay",
+                         "cao", "Bài 2", f"Ghế {seat}: polygon dây chéo phủ cổ tay " + ", ".join(covered))
+
+        if len(seatbelts) < 2:
+            continue
+        image = images[image_id]
+        masks = [
+            (a["id"], pixel_mat_na(a["segmentation"], image["width"], image["height"]))
+            for a in seatbelts
+        ]
+        for (first_id, first), (second_id, second) in combinations(masks, 2):
+            smaller = min(len(first), len(second))
+            overlap = len(first & second)
+            if overlap * 10 > smaller * 3:
+                flag("oms", image_id, f"ann={first_id};{second_id}", "mat_na_trung",
+                     "cao", "Bài 2", f"Phần giao {overlap}/{smaller} pixel ({overlap/smaller:.1%})")
 
 def todo7_bai4_pose(L):
     """TODO-7 (Bài 4, pose 17 điểm, L = trái ảnh = số lẻ).
@@ -242,7 +331,52 @@ def todo7_bai4_pose(L):
     - dưới 6 điểm Visible mà scope khác UNCERTAIN_SCOPE (khi còn mốc đầu 1–5);
     - L/R theo ảnh: x(7) < x(6) và x(13) < x(12). KHÔNG kiểm cổ tay: khoanh tay là hợp lệ.
     """
-    pass
+    for image_id, annotations in L["anh"].items():
+        for ann in annotations:
+            if L["ten_lop"][ann["category_id"]] != "person":
+                continue
+
+            ann_id = ann["id"]
+            pose = L["pose"].get(ann_id, {})
+            if not pose:
+                flag("oms", image_id, f"ann={ann_id}", "thieu_pose",
+                     "cao", "Bài 4", "Person thiếu toàn bộ skeleton")
+                continue
+
+            conflicts = [
+                str(point) for point, row in pose.items()
+                if row["occluded"] == "1" and row["outside"] == "1"
+            ]
+            if conflicts:
+                flag("oms", image_id, f"ann={ann_id}", "pose_occ_out",
+                     "cao", "Bài 4",
+                     "Điểm vừa Occluded vừa Outside: " + ", ".join(conflicts))
+
+            visible = {
+                point for point, row in pose.items()
+                if row["x"] and row["y"] and row["occluded"] == row["outside"] == "0"
+            }
+            has_head = bool(visible.intersection(MOC_DAU))
+            has_scope = any(row["scope"] == "UNCERTAIN_SCOPE" for row in pose.values())
+
+            if len(visible) < NGUONG_POSE_VISIBLE and has_head and not has_scope:
+                flag("oms", image_id, f"ann={ann_id}", "pose_thieu_scope",
+                     "cao", "Bài 4", f"{len(visible)} điểm Visible, thiếu UNCERTAIN_SCOPE")
+
+            reversed_pairs = []
+            for right_id, left_id in ((6, 7), (12, 13)):
+                right = pose.get(right_id, {})
+                left = pose.get(left_id, {})
+                if not right.get("x") or not left.get("x"):
+                    continue
+                if right["outside"] == "1" or left["outside"] == "1":
+                    continue
+                if float(left["x"]) >= float(right["x"]):
+                    reversed_pairs.append(f"x({left_id})={left['x']} >= x({right_id})={right['x']}")
+
+            if reversed_pairs:
+                flag("oms", image_id, f"ann={ann_id}", "pose_dao_lr",
+                     "cao", "Bài 4", "Sai thứ tự trái/phải: " + ", ".join(reversed_pairs))
 
 # =====================================================================
 # TUỲ CHỌN (+)
