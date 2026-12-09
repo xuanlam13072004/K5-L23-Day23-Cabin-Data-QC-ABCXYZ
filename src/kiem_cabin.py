@@ -206,6 +206,20 @@ def todo7_bai4_pose(L):
 
             ann_id = ann["id"]
             pose = L["pose"].get(ann_id, {})
+            if not pose:
+                flag("oms", image_id, f"ann={ann_id}", "thieu_pose",
+                     "cao", "Bài 4", "Person thiếu toàn bộ skeleton")
+                continue
+
+            conflicts = [
+                str(point) for point, row in pose.items()
+                if row["occluded"] == "1" and row["outside"] == "1"
+            ]
+            if conflicts:
+                flag("oms", image_id, f"ann={ann_id}", "pose_occ_out",
+                     "cao", "Bài 4",
+                     "Điểm vừa Occluded vừa Outside: " + ", ".join(conflicts))
+
             visible = {
                 point for point, row in pose.items()
                 if row["x"] and row["y"] and row["occluded"] == row["outside"] == "0"
