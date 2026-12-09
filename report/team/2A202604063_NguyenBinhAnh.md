@@ -73,17 +73,35 @@ Chi tiết đã ghi thành 6 dòng issue trong `tam/issue_todo45_xac_nhan.csv` �
 | cab_1006 | 220-230 | `occ_va_out` | Lỗi thật (TP) — mâu thuẫn `occluded=1` và `outside=1` đồng thời trên cùng điểm landmark (vật che trắng góc trên trái khung mặt) | `xem_cab_1006_f225.png` |
 
 Ước lượng precision riêng phần TODO-4/5 trên CAB-B01: **6/6 = 100%** (mẫu nhỏ, chỉ gồm các cờ hai phần này sinh ra).
-Tổng report CAB-B01 hiện tại: 70 cờ. Con số này chưa phản ánh năng lực cả nhóm vì các TODO-1/2/3/6/7 còn `pass`.
+Tổng report CAB-B01 hiện tại (sau khi gộp TODO-4, 5, 6, 7): **79 cờ**, tất cả mức cao.
+TODO-4/5 đóng góp 6/79 tổng số cờ, tương đương 6/8 = 75% số cờ của phần DMS.
 
-## [CHỜ TÍCH HỢP NHÓM]
+## Tổng hợp nhóm
 
-Các mục sau chờ Người 1 merge code rồi điền lại:
+Cập nhật lúc: sau khi `main` đã gộp TODO-4, 5, 6, 7 (commit `f819755`).
 
-- Kết quả chạy tổng `python src/kiem_cabin.py lo/CAB-B01 --out ket-qua/report_CAB-B01.csv`:
-  tổng số cờ, số cờ mức cao, recall và precision của **cả nhóm**: [CHỜ TÍCH HỢP NHÓM]
-- Điểm script cả nhóm đạt mục tiêu ≥ 80% recall và ≥ 70% precision: [CHỜ TÍCH HỢP NHÓM]
-- Danh sách issue đã xác nhận (≥ 20 cờ, đủ OMS mức cao) trong `ket-qua/issue_list.csv`: [CHỜ TÍCH HỢP NHÓM]
-- Ô 4 và quyết định lô trong `report/team/group_report.md`: [CHỜ TÍCH HỢP NHÓM]
+### Đã có số liệu thật (tôi tự chạy trên `main`)
+
+| Mục | Kết quả |
+| --- | --- |
+| Chạy tổng `python src/kiem_cabin.py lo/CAB-B01` | **79 cờ**, trong đó **79/79 mức cao** |
+| Phân bố theo phần | `hoso` 59 · `dms` 8 · `oms` 12 |
+| Đo trên lô luyện CAB-L01 | precision 40,0%, **recall 61,5% (16/26)**, điểm script 15/40 |
+
+Chưa đạt mục tiêu nhóm (≥ 80% recall, ≥ 70% precision). Phần kéo precision xuống chủ yếu là 56 cờ
+`hoso thieu_phieu` do TODO-1 chưa làm.
+
+### Đóng góp thực tế của TODO-4/5
+
+6 cờ do TODO-4/5 sinh ra trên CAB-B01, tức **6/79 ≈ 7,6%** tổng số cờ, nhưng chiếm **6/8 = 75%** số cờ của phần DMS.
+Cả 6 đã kiểm tay và đã nằm trong `ket-qua/issue_list.csv` với mã `I-N2-01` đến `I-N2-06` (cột `nguoi_xu_ly` = `N2`).
+
+### Còn chờ nhóm
+
+- `ket-qua/report_CAB-B01.csv`: **chưa có trên `origin/main`** → [CHỜ TÍCH HỢP NHÓM]
+- `ket-qua/issue_list.csv` hiện có **18 dòng** (12 OMS của Thành viên 3 + 6 DMS của tôi), còn thiếu so với mức ≥ 20 để đạt yêu cầu → [CHỜ TÍCH HỢP NHÓM]
+- `report/team/group_report.md` vẫn là khung mẫu, 12 dòng còn ký hiệu `…`, chưa có quyết định lô → [CHỜ TÍCH HỢP NHÓM]
+- Điểm script cả nhóm đạt mục tiêu ≥ 80% recall / ≥ 70% precision: **chưa đạt** (đang 61,5% / 40,0%) → [CHỜ TÍCH HỢP NHÓM]
 
 ## Điều rút ra
 
@@ -111,7 +129,7 @@ Bài 3", còn với `trung_point_id` và `occ_va_out` thì chỉ cần sửa l�
 | Pipeline & active learning | Day 19 | — | Không thuộc phạm vi bài Day 23 | Điền nếu đã làm buổi này |
 | Road elements & SVM | Day 20 | — | Không thuộc phạm vi bài Day 23 | Điền nếu đã làm buổi này |
 | Gán nhãn DMS & OMS | Day 21–22 | — | Không thuộc phạm vi bài Day 23 | Điền nếu đã làm buổi này |
-| Cabin: thu, đồng ý, script QC | Day 23 | 3 | Viết TODO-4 và TODO-5, đạt 4/4 loại lỗi trên CAB-L01 với 0 FP, recall lên 46,2%; hoàn thiện `ket-qua/prompt_ai.md` kèm bộ thử 5 sai / 5 đúng. | Chờ merge, chạy lại CAB-B01 và điền số liệu nhóm vào mục [CHỜ TÍCH HỢP NHÓM] |
+| Cabin: thu, đồng ý, script QC | Day 23 | 3 | Viết TODO-4 và TODO-5, đạt 4/4 loại lỗi trên CAB-L01 với 0 FP (recall 46,2%), kiểm tay 6/6 cờ CAB-B01 là lỗi thật, hoàn thiện ket-qua/prompt_ai.md với bộ thử 5 sai / 5 đúng. | Sau khi merge: chạy lại CAB-B01, điền số liệu nhóm vào báo cáo cá nhân và nộp Ô 5 lên LMS |
 
 Ghi chú: Ô 5 phải được sao chép thành `local/tu_cham_2A202604063.csv` và nộp riêng trên LMS.
 Bảng trên là bản nháp để điền vào file đó.
