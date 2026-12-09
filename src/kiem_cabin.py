@@ -231,6 +231,21 @@ def todo7_bai4_pose(L):
                 flag("oms", image_id, f"ann={ann_id}", "pose_thieu_scope",
                      "cao", "Bài 4", f"{len(visible)} điểm Visible, thiếu UNCERTAIN_SCOPE")
 
+            reversed_pairs = []
+            for right_id, left_id in ((6, 7), (12, 13)):
+                right = pose.get(right_id, {})
+                left = pose.get(left_id, {})
+                if not right.get("x") or not left.get("x"):
+                    continue
+                if right["outside"] == "1" or left["outside"] == "1":
+                    continue
+                if float(left["x"]) >= float(right["x"]):
+                    reversed_pairs.append(f"x({left_id})={left['x']} >= x({right_id})={right['x']}")
+
+            if reversed_pairs:
+                flag("oms", image_id, f"ann={ann_id}", "pose_dao_lr",
+                     "cao", "Bài 4", "Sai thứ tự trái/phải: " + ", ".join(reversed_pairs))
+
 # =====================================================================
 # TUỲ CHỌN (+)
 # =====================================================================
