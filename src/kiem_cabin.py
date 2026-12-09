@@ -22,6 +22,7 @@ chạy thử trên dòng sai cố ý và dòng đúng trước khi tin; không d
 """
 import argparse, csv, json, math, os, re, statistics
 from collections import Counter, defaultdict
+from itertools import combinations
 
 from cabin_chuan import (GIA_TRI, SU_KIEN, SO_FRAME_TOI_THIEU, SKELETON, EAR_DIEM, GHE,
                          THUOC_TINH_PERSON, CAP_POSE, MOC_DAU, NGUONG_POSE_VISIBLE,
@@ -203,14 +204,35 @@ def diem_trong_polygon(x, y, polygon):
     return inside
 
 
+def pixel_mat_na(polygons, width, height):
+    """Lấy tập pixel có tâm nằm trong ít nhất một polygon của mặt nạ."""
+    pixels = set()
+    for polygon in polygons:
+        if len(polygon) < 6:
+            continue
+        xs, ys = polygon[::2], polygon[1::2]
+        left = max(0, math.ceil(min(xs) - 0.5))
+        right = min(width - 1, math.floor(max(xs) - 0.5))
+        top = max(0, math.ceil(min(ys) - 0.5))
+        bottom = min(height - 1, math.floor(max(ys) - 0.5))
+        pixels.update(
+            y * width + x
+            for y in range(top, bottom + 1)
+            for x in range(left, right + 1)
+            if diem_trong_polygon(x + 0.5, y + 0.5, polygon)
+        )
+    return pixels
+
+
 def todo6_bai2_mat_na(L):
     """TODO-6 (Bài 2, mặt nạ dây an toàn; category 'seatbelt', attributes part/seat).
     - person belt=fastened mà ghế đó không có mặt nạ part=diagonal;
     - cổ tay (pose 10, 11) Visible nằm trong mặt nạ dây chéo -> mặt nạ phủ tay (chỉ tô pixel nhìn thấy);
     - hai mặt nạ trùng nhau > 30% diện tích mặt nạ nhỏ hơn.
-    Gợi ý: vẽ polygon ra ảnh nhị phân bằng PIL.ImageDraw.polygon rồi so pixel (numpy).
+    Diện tích được tính theo số tâm pixel nằm trong các polygon của mặt nạ.
     """
     ten_lop = L["ten_lop"]
+    images = {image["id"]: image for image in L["coco"]["images"]}
     for image_id, annotations in L["anh"].items():
         seatbelts = [a for a in annotations if ten_lop[a["category_id"]] == "seatbelt"]
         diagonal_by_seat = defaultdict(list)
@@ -244,6 +266,20 @@ def todo6_bai2_mat_na(L):
                 if covered:
                     flag("oms", image_id, f"ann={mask['id']};{ann['id']}", "mat_na_phu_tay",
                          "cao", "Bài 2", f"Ghế {seat}: polygon dây chéo phủ cổ tay " + ", ".join(covered))
+
+        if len(seatbelts) < 2:
+            continue
+        image = images[image_id]
+        masks = [
+            (a["id"], pixel_mat_na(a["segmentation"], image["width"], image["height"]))
+            for a in seatbelts
+        ]
+        for (first_id, first), (second_id, second) in combinations(masks, 2):
+            smaller = min(len(first), len(second))
+            overlap = len(first & second)
+            if overlap * 10 > smaller * 3:
+                flag("oms", image_id, f"ann={first_id};{second_id}", "mat_na_trung",
+                     "cao", "Bài 2", f"Phần giao {overlap}/{smaller} pixel ({overlap/smaller:.1%})")
 
 def todo7_bai4_pose(L):
     """TODO-7 (Bài 4, pose 17 điểm, L = trái ảnh = số lẻ).
