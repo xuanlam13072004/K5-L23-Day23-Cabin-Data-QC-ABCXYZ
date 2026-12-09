@@ -199,7 +199,23 @@ def todo7_bai4_pose(L):
     - dưới 6 điểm Visible mà scope khác UNCERTAIN_SCOPE (khi còn mốc đầu 1–5);
     - L/R theo ảnh: x(7) < x(6) và x(13) < x(12). KHÔNG kiểm cổ tay: khoanh tay là hợp lệ.
     """
-    pass
+    for image_id, annotations in L["anh"].items():
+        for ann in annotations:
+            if L["ten_lop"][ann["category_id"]] != "person":
+                continue
+
+            ann_id = ann["id"]
+            pose = L["pose"].get(ann_id, {})
+            visible = {
+                point for point, row in pose.items()
+                if row["x"] and row["y"] and row["occluded"] == row["outside"] == "0"
+            }
+            has_head = bool(visible.intersection(MOC_DAU))
+            has_scope = any(row["scope"] == "UNCERTAIN_SCOPE" for row in pose.values())
+
+            if len(visible) < NGUONG_POSE_VISIBLE and has_head and not has_scope:
+                flag("oms", image_id, f"ann={ann_id}", "pose_thieu_scope",
+                     "cao", "Bài 4", f"{len(visible)} điểm Visible, thiếu UNCERTAIN_SCOPE")
 
 # =====================================================================
 # TUỲ CHỌN (+)
