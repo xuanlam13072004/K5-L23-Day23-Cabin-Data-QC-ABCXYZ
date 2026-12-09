@@ -13,3 +13,8 @@ __pycache__/
 /out/
 /local/
 tu_cham_*.csv
+
+# --- Bổ sung: môi trường ảo, Serena và file tạm ---
+.venv/
+.serena/
+r_luyen.csv
