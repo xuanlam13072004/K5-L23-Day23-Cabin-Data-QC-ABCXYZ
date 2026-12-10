@@ -11,8 +11,9 @@ __pycache__/
 /report.csv
 /tam/
 /out/
-/local/
 tu_cham_*.csv
+# local/ duoc theo doi theo huong dan cua Coach; file tu cham ca nhan phai duoc them
+!local/tu_cham_*.csv
 
 # --- Bổ sung: môi trường ảo, Serena và file tạm ---
 .venv/
