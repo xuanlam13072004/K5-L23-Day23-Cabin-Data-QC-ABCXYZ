@@ -78,30 +78,28 @@ TODO-4/5 đóng góp 6/79 tổng số cờ, tương đương 6/8 = 75% số cờ
 
 ## Tổng hợp nhóm
 
-Cập nhật lúc: sau khi `main` đã gộp TODO-4, 5, 6, 7 (commit `f819755`).
+Cập nhật lúc: sau khi `main` có code đầy đủ của cả nhóm và `ket-qua/report_CAB-B01.csv` đã được commit.
 
-### Đã có số liệu thật (tôi tự chạy trên `main`)
+### Số liệu thật (tôi tự chạy lại trên `main`)
 
 | Mục | Kết quả |
 | --- | --- |
-| Chạy tổng `python src/kiem_cabin.py lo/CAB-B01` | **79 cờ**, trong đó **79/79 mức cao** |
-| Phân bố theo phần | `hoso` 59 · `dms` 8 · `oms` 12 |
-| Đo trên lô luyện CAB-L01 | precision 40,0%, **recall 61,5% (16/26)**, điểm script 15/40 |
-
-Chưa đạt mục tiêu nhóm (≥ 80% recall, ≥ 70% precision). Phần kéo precision xuống chủ yếu là 56 cờ
-`hoso thieu_phieu` do TODO-1 chưa làm.
+| Chạy tổng `python src/kiem_cabin.py lo/CAB-B01` | **54 cờ**, khớp đúng 54 cờ trong `ket-qua/report_CAB-B01.csv` của nhóm |
+| Phân bố theo phần | `hoso` 27 · `dms` 15 · `oms` 12 |
+| Lô luyện CAB-L01 | **precision 89,7%**, **recall 100,0% (26/26)**, điểm script bắt buộc **40/40** |
+| Đạt mục tiêu nhóm (≥ 80% recall, ≥ 70% precision) | **Đạt** |
+| `ket-qua/issue_list.csv` | **42 dòng** (≥ 20 yêu cầu) |
+| `report/team/group_report.md` | Đã điền đủ, quyết định lô: **Rework** |
+| `pytest tests/` | 13 passed |
 
 ### Đóng góp thực tế của TODO-4/5
 
-6 cờ do TODO-4/5 sinh ra trên CAB-B01, tức **6/79 ≈ 7,6%** tổng số cờ, nhưng chiếm **6/8 = 75%** số cờ của phần DMS.
+6 cờ do TODO-4/5 sinh ra trên CAB-B01, tức **6/54 ≈ 11,1%** tổng số cờ, nhưng chiếm **6/15 = 40%** số cờ của phần DMS.
 Cả 6 đã kiểm tay và đã nằm trong `ket-qua/issue_list.csv` với mã `I-N2-01` đến `I-N2-06` (cột `nguoi_xu_ly` = `N2`).
 
-### Còn chờ nhóm
+### Điểm cần lưu ý
 
-- `ket-qua/report_CAB-B01.csv`: **chưa có trên `origin/main`** → [CHỜ TÍCH HỢP NHÓM]
-- `ket-qua/issue_list.csv` hiện có **18 dòng** (12 OMS của Thành viên 3 + 6 DMS của tôi), còn thiếu so với mức ≥ 20 để đạt yêu cầu → [CHỜ TÍCH HỢP NHÓM]
-- `report/team/group_report.md` vẫn là khung mẫu, 12 dòng còn ký hiệu `…`, chưa có quyết định lô → [CHỜ TÍCH HỢP NHÓM]
-- Điểm script cả nhóm đạt mục tiêu ≥ 80% recall / ≥ 70% precision: **chưa đạt** (đang 61,5% / 40,0%) → [CHỜ TÍCH HỢP NHÓM]
+- `group_report.md` ghi tổng **47 cờ** (hoso 27 · dms 8 · oms 12), nhưng `report_CAB-B01.csv` thực tế có **54 cờ** (hoso 27 · dms 15 · oms 12). Cần nhóm sửa cho khớp trước khi Coach chấm.
 
 ## Điều rút ra
 
